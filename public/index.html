@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit Quests — trustless quest escrow on Stellar</title>
+<style>
+ *{box-sizing:border-box}
+ body{font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#111;max-width:760px;margin:0 auto;padding:2.5rem 1.25rem 4rem;line-height:1.55}
+ h1{font-size:2rem;margin:.2rem 0 .5rem}
+ h2{font-size:1.15rem;margin:2rem 0 .6rem}
+ .tag{color:#444;font-size:1.05rem}
+ .badge{display:inline-block;background:#e8f6ee;color:#0a7d33;border:1px solid #bfe6cd;border-radius:999px;padding:.15rem .7rem;font-size:.85rem;font-weight:600}
+ .card{border:1px solid #e2e2e2;border-radius:14px;padding:1.1rem 1.25rem;margin:.8rem 0}
+ .step{display:flex;gap:.9rem;margin:.9rem 0}
+ .num{flex:0 0 1.7rem;height:1.7rem;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;margin-top:.15rem}
+ code,.hash{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;word-break:break-all}
+ a{color:#0b57d0}
+ button{font:inherit;font-weight:600;background:#111;color:#fff;border:0;border-radius:10px;padding:.7rem 1.4rem;cursor:pointer}
+ button:disabled{opacity:.5;cursor:wait}
+ pre{background:#f6f6f6;border:1px solid #e2e2e2;border-radius:12px;padding:1rem;overflow-x:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all;display:none}
+ small{color:#555}
+ .tx{margin:.55rem 0}
+</style></head><body>
+<span class="badge">Live on Stellar testnet</span>
+<h1>🛰️ Orbit Quests</h1>
+<p class="tag">A quest &amp; bounty board where the XLM reward is locked in a
+<strong>2-of-2 multisig escrow account</strong> — poster + hunter. Neither side
+can move the funds alone. On completion both co-sign the release; if the
+deadline passes, a <strong>pre-signed, time-locked refund</strong> lets the
+poster reclaim the funds without the hunter's cooperation.</p>
+<p>No Soroban contract required: classic Stellar operations only
+(<code>createAccount</code>, <code>setOptions</code>, <code>payment</code>,
+<code>accountMerge</code>), so it runs anywhere the JS SDK runs — including
+this free Node.js server.</p>
+
+<h2>How the escrow works</h2>
+<div class="step"><div class="num">1</div><div><strong>Fund</strong> — the poster creates a fresh escrow account holding the reward plus the 2&nbsp;XLM minimum-balance reserve for a 2-signer account.</div></div>
+<div class="step"><div class="num">2</div><div><strong>Lock</strong> — the escrow adds poster and hunter as weight-1 signers, sets all thresholds to 2, and zeroes its own master weight. From here, no single party can move the money.</div></div>
+<div class="step"><div class="num">3</div><div><strong>Pre-sign refund</strong> — both parties sign an <code>accountMerge</code> back to the poster whose timebounds start at the deadline. It cannot be submitted early and needs no further cooperation later.</div></div>
+<div class="step"><div class="num">4</div><div><strong>Release</strong> — both co-sign: reward to the hunter, leftover reserve back to the poster. Release and refund share one sequence number, so whichever lands first permanently invalidates the other.</div></div>
+
+<h2>Verified testnet run — 2026-12-19</h2>
+<div class="card">
+ <div class="tx">✅ Escrow funded<br><a class="hash" href="https://stellar.expert/explorer/testnet/tx/8a32791bfc8140f1b6d90f36cf759b89baeb90075445441e42c56f3191dafdb0">8a32791bfc8140f1b6d90f36cf759b89baeb90075445441e42c56f3191dafdb0</a></div>
+ <div class="tx">🔒 Escrow locked 2-of-2<br><a class="hash" href="https://stellar.expert/explorer/testnet/tx/03b592cf5fe348ab818122b60ef7af54b1e26e44f9e256f9d7aa3ead5302d685">03b592cf5fe348ab818122b60ef7af54b1e26e44f9e256f9d7aa3ead5302d685</a></div>
+ <div class="tx">💸 Reward released (25 XLM to hunter)<br><a class="hash" href="https://stellar.expert/explorer/testnet/tx/7738446b098b20b1dae7a5125a0f55afbc9afc4665641f14ab5e797625a01b31">7738446b098b20b1dae7a5125a0f55afbc9afc4665641f14ab5e797625a01b31</a></div>
+ <p><small>Throwaway accounts — poster <span class="hash">GCXHN2CC4YPQRGFEGRS6ICAIAPU7XS5Q5XUAR3LQIBFRBR3W7SKFUUID</span>,
+ hunter <span class="hash">GC2RWOJ3V2OJLDRBDBQ6SO3EBUO6NOBZHPSYYOR5HM4CXIA2KBUSISQL</span>,
+ escrow <span class="hash">GBCM5FDNFHWWUQ2A2DJ4RZ5HIRX437E376MJQL62FVW7652ZHI4CMDZR</span>.
+ Hunter balance after release: 10,025 testnet XLM. Refund was pre-signed (2 signatures), valid from 2026-12-20T06:27:11Z.</small></p>
+</div>
+
+<h2>Run it again, live</h2>
+<p>This button runs the full flow on this server against Stellar testnet with
+fresh throwaway friendbot accounts (free testnet XLM, ~30 seconds). Secret
+keys never leave the process and are never printed.</p>
+<button id="run">▶ Run live testnet demo</button>
+<pre id="out"></pre>
+
+<h2>Run it yourself</h2>
+<div class="card"><code>npm install<br>npm test&nbsp;&nbsp;&nbsp;&nbsp;# 9 offline unit tests<br>npm run demo&nbsp;# full testnet flow</code></div>
+
+<p><small>Built for Stellar Hacks: Full Orbit. Quest lifecycle:
+<code>open → funded → submitted → released</code>, or <code>→ refunded</code> after the deadline.</small></p>
+
+
+<script>
+const btn=document.getElementById('run'),out=document.getElementById('out');
+btn.onclick=async()=>{
+ btn.disabled=true;btn.textContent='Running on testnet…';
+ out.style.display='block';out.textContent='Creating throwaway accounts, funding via friendbot, locking escrow…';
+ try{
+  const r=await fetch('/api/run-demo',{method:'POST'});
+  out.textContent=await r.text();
+ }catch(e){out.textContent='Request failed: '+e.message;}
+ btn.disabled=false;btn.textContent='▶ Run live testnet demo';
+};
+</script>
+</body></html>
